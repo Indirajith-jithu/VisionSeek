@@ -1,6 +1,7 @@
 import faiss
 import pickle
 import numpy as np
+from services.explanation_service import ExplanationService
 
 
 class SearchService:
@@ -13,8 +14,8 @@ class SearchService:
             self.metadata = pickle.load(f)
 
         self.model = model
-
-    def search(self, query, k=5):
+        self.explainer = ExplanationService()
+    def _search(self, query, k=5):
 
         query_embedding = self.model.encode_text([query])
 
@@ -29,6 +30,28 @@ class SearchService:
             results.append({
                 "image": image_path,
                 "score": float(score)
+            })
+
+        return results
+    
+    def search(self, query, k=5):
+
+        query_embedding = self.model.encode_text([query])
+
+        scores, ids = self.index.search(query_embedding, k)
+
+        image_paths = [self.metadata[idx] for idx in ids[0]]
+
+        explanations = self.explainer.generate_explanations(query, image_paths)
+
+        results = []
+
+        for img, score, exp in zip(image_paths, scores[0], explanations):
+
+            results.append({
+                "image": img,
+                "score": float(score),
+                "explanation": exp
             })
 
         return results

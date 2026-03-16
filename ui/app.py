@@ -31,9 +31,12 @@ if st.button("Search"):
 
             img_path = result["image"]
             score = result["score"]
+            explanation = result.get("explanation", "No explanation available")
 
             image = Image.open(img_path)
 
             with cols[i]:
                 st.image(image, use_container_width=True)
                 st.caption(f"Score: {score:.3f}")
+                with st.expander("🧠 Explanation"):
+                    st.write(explanation)
